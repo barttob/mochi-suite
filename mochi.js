@@ -230,6 +230,12 @@ document.fonts.ready.then(() => {
 
 /* ---- Videos: they play while they are in sight, unless paused ---- */
 
+// Phones, upright or on their side, get videos of half the size.
+const phone = matchMedia("(max-width: 700px), (max-height: 500px)").matches;
+const file = (name) => `videos/${name}${phone ? "-small" : ""}.mp4`;
+$("part-video").src = file("bar");
+$("files-video").src = file("files-look");
+
 for (const video of document.querySelectorAll("video")) {
   const button = document.createElement("button");
   button.type = "button";
@@ -267,7 +273,7 @@ function chooser(holder, video, choices, label, chosen) {
       if (button.getAttribute("aria-pressed") === "true") return;
       buttons.forEach((other) => other.setAttribute("aria-pressed", other === button));
       video.poster = `videos/${choice.file}.webp`;
-      video.src = `videos/${choice.file}.mp4`;
+      video.src = file(choice.file);
       video.setAttribute("aria-label", choice.shows);
       chosen?.(choice);
     });
