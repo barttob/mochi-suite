@@ -10,7 +10,7 @@
 A small, soft desktop for Windows 11, in three native Rust programs.<br>
 This is where they come together: what each one is, and one installer for all of them.
 
-**[Install](#install)** · **[Mochi Shell](#mochi-shell)** · **[Mochi Files](#mochi-files)** · **[Mochi Tiles](#mochi-tiles)** · **[This repository](#this-repository)**
+**[Website](https://barttob.github.io/mochi-suite/)** · **[Install](#install)** · **[Mochi Shell](#mochi-shell)** · **[Mochi Files](#mochi-files)** · **[Mochi Tiles](#mochi-tiles)** · **[This repository](#this-repository)**
 
 </div>
 
@@ -79,6 +79,7 @@ window back where it was, and `mochi-tiles restore` does so whatever happens.
 | --- | --- |
 | `main` | This page, and nothing else |
 | [`release`](https://github.com/barttob/mochi-suite/tree/release) | The installer's code. A push there with a new version in `Cargo.toml` publishes it |
+| [`website`](https://github.com/barttob/mochi-suite/tree/website) | The [website](https://barttob.github.io/mochi-suite/): plain HTML, CSS and JavaScript, without a build step |
 
 The programs themselves are developed in their own repositories; send bugs and ideas there. To build the installer you need Windows
 11, Rust 1.88 or newer and the MSVC build tools:
