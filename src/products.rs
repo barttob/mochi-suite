@@ -75,7 +75,7 @@ pub static PRODUCTS: [Product; 3] = [
             key: "18b50fcf11ed95e7dfdb5e87911fed53ec974dbc93d90c56946716d8a0b4b100\
                   fe87a5a163986ce77d2df9977f4e192da4f98cd2fd7665d78bb426bfd17c8d81",
         },
-        previews: false,
+        previews: true,
         quiet: Quiet::Window,
         sign_in: None,
     },

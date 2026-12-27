@@ -303,7 +303,7 @@ impl Setup {
         let line = if self.working {
             "Small windows of the programs' own setups may come and go."
         } else if self.rows.iter().any(|row| row.preview) {
-            "For you alone, without administrator rights. Mochi Shell as a preview."
+            "For you alone, without administrator rights. Shell and Files as previews."
         } else {
             "For you alone, without administrator rights. Always the newest releases."
         };
@@ -383,9 +383,11 @@ mod tests {
         let mut working = setup();
         working.working = true;
         let mut previews = setup();
-        previews.rows[0].preview = true;
-        previews.rows[0].installed = Some("0.10.10-preview.1000".into());
-        previews.rows[0].found = Some(Ok(release("0.10.10-preview.1001")));
+        for row in previews.rows.iter_mut().filter(|row| row.product.previews) {
+            row.preview = true;
+            row.installed = Some("0.10.10-preview.1000".into());
+            row.found = Some(Ok(release("0.10.10-preview.1001")));
+        }
         for (what, setup) in [("asking", setup()), ("working", working), ("failed", worst), ("previews", previews)] {
             let laid = layout(&setup.node(), WIDTH - 2.0 * PAD, &Theme::default(), &measure);
             let room = (WIDTH - 2.0 * PAD, HEIGHT - TOP - PAD);
@@ -414,7 +416,7 @@ mod tests {
     fn a_late_answer_does_not_replace_the_preview() {
         let mut setup = setup();
         setup.act(&Invocation::new("preview"));
-        assert_eq!(setup.rows.iter().map(|row| row.preview).collect::<Vec<_>>(), [true, false, false]);
+        assert_eq!(setup.rows.iter().map(|row| row.preview).collect::<Vec<_>>(), [true, true, false]);
         setup.tx.send(News::Found(0, true, Ok(release("0.2.2-preview.54")))).unwrap();
         setup.tx.send(News::Found(0, false, Ok(release("0.2.1")))).unwrap();
         setup.woke();
