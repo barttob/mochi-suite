@@ -1,0 +1,179 @@
+/* Four grounds, all Mochi's own: its blue, its ink, and the Yuzu and Matcha flavours. */
+@font-face { font-family: Fredoka; src: url(fonts/Fredoka-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Nunito Sans"; src: url(fonts/NunitoSans-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nunito Sans"; src: url(fonts/NunitoSans-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  --blue: #82a5ff;
+  --ink: #12131c;
+  --rice: #fff;
+  --yuzu: #f2c14e;
+  --matcha: #24553a;
+  --edge: clamp(1.25rem, 3.4vw, 3.5rem);
+  --round: clamp(2rem, 5vw, 4.5rem);
+  --spring: linear(0, .012, .05 4%, .41 13%, .86 22%, 1.06 29%, 1.11 34%, 1.09 40%, 1.01 52%, .985 60%, .995 74%, 1);
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; background: var(--ink); -webkit-text-size-adjust: 100%; }
+body { font: 400 1.0625rem/1.55 "Nunito Sans", system-ui, sans-serif; color: var(--ink); overflow-x: clip; }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+a { color: inherit; text-decoration-thickness: .09em; text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: .16em; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: .5rem; }
+::selection { background: var(--ink); color: var(--blue); }
+h1, h2, dt, .button, .name, .parts, .controls { font-family: Fredoka, "Nunito Sans", sans-serif; font-weight: 500; }
+h2 { font-size: clamp(2.75rem, 7.6vw, 7.5rem); line-height: .95; letter-spacing: -.025em; text-wrap: balance; }
+.lead { font-size: clamp(1.125rem, 1.55vw, 1.5rem); line-height: 1.42; max-width: 34em; text-wrap: pretty; }
+.small { font-size: .9375rem; max-width: 30em; }
+.more a { font-weight: 600; }
+kbd, code { font: 600 .92em/1 "Nunito Sans", sans-serif; }
+kbd { display: inline-block; padding: .28em .5em; border-radius: .45em; border: 2px solid currentColor; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.skip { position: absolute; z-index: 9; left: 1rem; top: -5rem; padding: .7rem 1.2rem; border-radius: 1rem; background: var(--ink); color: var(--rice); }
+.skip:focus { top: 1rem; }
+
+.button {
+  display: inline-block; padding: .72em 1.25em .78em; border-radius: 1.1em; background: var(--ink); color: var(--rice);
+  font-size: clamp(1.2rem, 1.6vw, 1.5rem); line-height: 1.1; text-decoration: none; transition: scale .6s var(--spring);
+}
+.button:hover { scale: 1.05 .97; }
+.button:active { scale: 1.1 .86; transition-duration: .08s; }
+
+/* The three on their plate */
+.hero {
+  position: relative; display: flex; flex-direction: column; min-height: max(100svh, 43rem); padding: 0 var(--edge);
+  background: var(--blue); overflow: hidden;
+}
+.top { display: flex; align-items: center; justify-content: space-between; padding: 1.4rem 0; }
+.top nav { display: flex; gap: clamp(1rem, 2.4vw, 2.25rem); font-weight: 600; }
+.top nav a { text-decoration: none; padding: .4rem 0; }
+.top nav a:hover { text-decoration: underline; text-decoration-thickness: .14em; }
+h1 { font-size: clamp(3.6rem, 12.2vw, 21rem); line-height: .9; letter-spacing: -.035em; margin: clamp(.5rem, 2.5vh, 2rem) 0 0 -.04em; }
+.intro { display: flex; flex-wrap: wrap; gap: 1.5rem clamp(2rem, 7vw, 8rem); margin-top: clamp(1.25rem, 3.4vh, 2.5rem); }
+.intro .lead { flex: 1 1 20rem; max-width: 27em; }
+.get { flex: 1 1 20rem; display: grid; gap: .8rem; justify-items: start; align-content: start; }
+.plate { flex: 1; display: flex; align-items: flex-end; justify-content: space-around; min-height: 15rem; padding-top: 3.5rem; }
+.body { position: relative; width: min(27%, 19rem); text-decoration: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Each has the colour of its own chapter; the shell's is ink, so it takes the Sakura flavour. */
+.body { --second: #f6d3de; }
+.body[href="#files"] { --second: var(--yuzu); }
+.body[href="#tiles"] { --second: #5fae7f; }
+.body svg { width: 100%; overflow: visible; }
+.body:focus-visible { outline: none; }
+.body:focus-visible .name { background: var(--rice); color: var(--ink); }
+.name {
+  position: absolute; left: 50%; bottom: calc(100% + .7rem); translate: -50%; padding: .3em .8em .36em; border-radius: 1em;
+  background: var(--ink); color: var(--rice); font-size: clamp(.95rem, 1.3vw, 1.2rem); line-height: 1.1;
+}
+.thrown .plate { position: absolute; inset: 0; min-height: 0; padding: 0; pointer-events: none; }
+.thrown .body { position: absolute; left: 0; top: 0; width: var(--w); transform-origin: 50% 100%; will-change: transform; pointer-events: auto; cursor: grab; touch-action: pan-y; }
+.thrown .body.held { cursor: grabbing; z-index: 2; }
+.face { transition: translate .25s ease-out; }
+.calm { fill: none; stroke: var(--ink); stroke-width: 14; stroke-linecap: round; }
+.startled { fill: var(--ink); display: none; }
+.held .calm { display: none; }
+.held .startled { display: inline; }
+
+/* Each chapter slides over the one before like a soft sheet */
+.chapter { position: relative; padding: clamp(5rem, 11vw, 11rem) var(--edge) calc(clamp(5rem, 10vw, 10rem) + var(--round)); }
+.chapter, footer { border-radius: var(--round) var(--round) 0 0; margin-top: calc(var(--round) * -1); }
+.hero { padding-bottom: var(--round); }
+.thrown .plate { bottom: var(--round); }
+
+.shell { background: var(--ink); color: var(--rice); }
+.shell .words { display: grid; gap: 1.75rem 6vw; }
+.shell .lead { color: #c9cde0; }
+.stage { margin: clamp(1.5rem, 2.5vw, 2.5rem) 0; aspect-ratio: 24 / 11; }
+/* The pictures bring their own round corners. */
+.stage img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 0; transform-origin: 50% 0; }
+.parts { display: flex; flex-wrap: wrap; gap: 0 .42em; margin-top: clamp(3rem, 6vw, 6rem); font-size: clamp(2.1rem, 5.2vw, 6.5rem); line-height: 1.06; letter-spacing: -.025em; }
+.parts button { padding: 0; border: 0; background: none; color: #767c9f; letter-spacing: inherit; line-height: inherit; transition: color .2s; }
+.parts button:hover { color: var(--rice); }
+.parts button[aria-pressed=true] { color: var(--blue); }
+.about { max-width: 34em; min-height: 2.84em; margin: 1rem 0 0; font-size: clamp(1.125rem, 1.55vw, 1.5rem); line-height: 1.42; }
+
+.files { display: grid; grid-template-columns: minmax(19rem, 5fr) 8fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; background: var(--yuzu); overflow: hidden; }
+.files h2 { font-size: clamp(2.75rem, 5.6vw, 5.75rem); }
+.files .words { display: grid; gap: 1.75rem; }
+.files figure { margin-right: calc(var(--edge) * -1 - 9vw); }
+.files img { width: 100%; border-radius: clamp(.7rem, 1.4vw, 1.4rem); box-shadow: 0 2.5rem 5rem -1.5rem rgb(92 58 0 / .55); }
+.keys { display: grid; gap: .5rem; justify-items: start; }
+.keys button {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; padding: .55rem .9rem .55rem .6rem; border: 0; border-radius: 1.1rem; background: none;
+  text-align: left; font-weight: 600; transition: background .2s, color .2s, scale .5s var(--spring);
+}
+.keys button:hover { background: rgb(18 19 28 / .1); }
+.keys button:active { scale: 1.03 .92; }
+.keys [aria-pressed=true], .keys [aria-pressed=true]:hover { background: var(--ink); color: var(--rice); }
+
+.tiles { background: var(--matcha); color: var(--rice); }
+.tiles .words { display: grid; gap: 1.75rem; }
+.demo { margin: clamp(2.5rem, 5vw, 4.5rem) 0 clamp(2rem, 4vw, 3.5rem); }
+.desk { position: relative; height: clamp(22rem, 62vh, 44rem); }
+.tile {
+  position: absolute; left: 0; top: 0; padding: 0; border: clamp(5px, .7vw, 10px) solid var(--ink); border-radius: clamp(1.1rem, 2.6vw, 2.6rem); background: var(--blue);
+  transition: transform .55s var(--spring), width .55s var(--spring), height .55s var(--spring), background .25s, opacity .2s;
+}
+.tile svg { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(66%, 15rem); max-height: 80%; opacity: 0; transition: opacity .2s; }
+.tile[aria-pressed=true] { background: var(--rice); z-index: 1; }
+.tile[aria-pressed=true] svg { opacity: 1; }
+.tile.new { opacity: 0; }
+.tile:focus-visible { outline-color: var(--yuzu); border-radius: clamp(1.1rem, 2.6vw, 2.6rem); }
+.none { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 1.25rem; }
+.controls { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; font-size: 1.15rem; }
+.controls button { padding: .55em 1em .6em; border: 0; border-radius: 1em; line-height: 1.1; background: rgb(255 255 255 / .13); color: var(--rice); transition: background .2s, scale .5s var(--spring); }
+.controls button:hover { background: rgb(255 255 255 / .24); }
+.controls button:active { scale: 1.05 .88; }
+.controls button:disabled { opacity: .45; cursor: default; scale: none; }
+#open { background: var(--rice); color: var(--ink); }
+.layouts { display: flex; flex-wrap: wrap; border-radius: 1em; background: rgb(255 255 255 / .13); margin-left: auto; }
+.layouts button { background: none; }
+.layouts [aria-pressed=true], .layouts [aria-pressed=true]:hover { background: var(--yuzu); color: var(--ink); }
+.under { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.5rem clamp(2rem, 5vw, 5rem); }
+.under p { max-width: 30em; }
+.under kbd { font-size: .8em; }
+
+.install { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(3rem, 6vw, 6rem); align-items: center; background: var(--blue); }
+.install h2 { font-size: clamp(2.75rem, 6.2vw, 6.25rem); }
+.install .words { display: grid; gap: 1.75rem; justify-items: start; }
+.install img { width: 100%; max-width: 40rem; margin-inline: auto; border-radius: 1.5rem; box-shadow: 0 2.5rem 5rem -1.5rem rgb(22 34 92 / .7); }
+.know { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 2rem clamp(1.5rem, 3vw, 3rem); }
+dt { font-size: 1.5rem; line-height: 1.15; margin-bottom: .5rem; }
+dd { max-width: 26em; }
+
+footer { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 2rem 4rem; padding: clamp(3.5rem, 6vw, 6rem) var(--edge) 2.5rem; background: var(--ink); color: var(--rice); }
+.bye { font: 500 clamp(1.6rem, 3vw, 2.75rem)/1.1 Fredoka, sans-serif; }
+footer ul { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; padding: 0; list-style: none; font-weight: 600; align-self: center; }
+.legal { grid-column: 1 / -1; color: #a9aec8; font-size: .9375rem; max-width: 46em; }
+
+@media (min-width: 1000px) {
+  .shell .words { grid-template-columns: 3fr 2fr; align-items: end; }
+  .tiles .words { grid-template-columns: 3fr 2fr; align-items: end; gap: 6vw; }
+}
+@media (max-width: 900px) {
+  .files, .install { grid-template-columns: minmax(0, 1fr); }
+  .files figure { margin-right: calc(var(--edge) * -1 - 24vw); }
+  .layouts { margin-left: 0; }
+  footer { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  h1 { font-size: 20.5vw; }
+  .top nav a:last-child { display: none; }
+  .body { width: 30%; }
+  .intro { gap: 1.25rem; }
+  .layouts { flex-wrap: nowrap; width: 100%; font-size: 1.02rem; }
+  .layouts button { flex: 1 1 auto; padding-inline: .4em; }
+  .intro > * { flex-basis: auto !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .stage img { animation: grow linear both; animation-timeline: view(); animation-range: entry 0% cover 42%; }
+    @keyframes grow { from { scale: .72; } }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; }
+}
