@@ -18,7 +18,8 @@ const LINE: usize = 66;
 const LINES: usize = 3;
 
 enum News {
-    Found(usize, Result<Release, String>),
+    /// What was found for a program, and whether a preview was looked for.
+    Found(usize, bool, Result<Release, String>),
     Stage(usize, Stage),
     Finished,
 }
@@ -26,7 +27,9 @@ enum News {
 struct Row {
     product: &'static Product,
     installed: Option<String>,
-    /// The newest release; None while it is looked for.
+    /// Its newest preview is wanted instead of its newest release.
+    preview: bool,
+    /// The newest release or preview; None while it is looked for.
     found: Option<Result<Release, String>>,
     chosen: bool,
     /// The user has decided about `chosen`.
@@ -42,6 +45,7 @@ impl Row {
         let installed = product.installed();
         Self {
             product,
+            preview: false,
             found: None,
             chosen: installed.is_none(),
             touched: false,
@@ -183,9 +187,28 @@ impl Setup {
     /// The window exists: looks for the newest releases, all at once.
     pub fn started(&mut self, waker: Waker) {
         self.waker = Some(waker);
-        for (index, product) in PRODUCTS.iter().enumerate() {
-            self.spawn(move |tell| tell(News::Found(index, release::latest(product))));
+        for index in 0..self.rows.len() {
+            self.look(index);
         }
+    }
+
+    fn look(&mut self, index: usize) {
+        let row = &mut self.rows[index];
+        row.found = None;
+        let (product, preview) = (row.product, row.preview);
+        self.spawn(move |tell| tell(News::Found(index, preview, release::find(product, preview))));
+    }
+
+    /// Changes between releases and previews, for the programs that have them.
+    fn toggle_previews(&mut self) {
+        for index in 0..self.rows.len() {
+            let row = &mut self.rows[index];
+            if row.product.previews {
+                (row.preview, row.touched, row.stage) = (!row.preview, false, None);
+                self.look(index);
+            }
+        }
+        self.finished = false;
     }
 
     /// Runs `work` on a thread of its own; what it tells arrives in `woke`.
@@ -204,7 +227,12 @@ impl Setup {
     pub fn woke(&mut self) {
         while let Ok(news) = self.rx.try_recv() {
             match news {
-                News::Found(index, found) => self.rows[index].found(found),
+                News::Found(index, preview, found) => {
+                    // An answer from before previews were turned on or off is of no use.
+                    if self.rows[index].preview == preview {
+                        self.rows[index].found(found);
+                    }
+                }
                 News::Stage(index, stage) => {
                     let row = &mut self.rows[index];
                     if stage == Stage::Done {
@@ -226,7 +254,7 @@ impl Setup {
             (row.stage, row.to_start) = (row.chosen.then_some(Stage::Waiting), false);
             if row.chosen {
                 let release = row.found.as_ref().and_then(|found| found.clone().ok());
-                jobs.push(Job { index, release, sign_in: row.sign_in });
+                jobs.push(Job { index, release, preview: row.preview, sign_in: row.sign_in });
             }
         }
         if jobs.is_empty() {
@@ -257,6 +285,7 @@ impl Setup {
                 }
             }
             ("install", _) => self.install(),
+            ("preview", _) => self.toggle_previews(),
             ("close", _) => return false,
             _ => {}
         }
@@ -273,6 +302,8 @@ impl Setup {
         };
         let line = if self.working {
             "Small windows of the programs' own setups may come and go."
+        } else if self.rows.iter().any(|row| row.preview) {
+            "For you alone, without administrator rights. Mochi Shell as a preview."
         } else {
             "For you alone, without administrator rights. Always the newest releases."
         };
@@ -323,6 +354,7 @@ mod tests {
         let row = |product| Row {
             product,
             installed: None,
+            preview: false,
             found: None,
             chosen: true,
             touched: false,
@@ -350,7 +382,11 @@ mod tests {
         worst.finished = true;
         let mut working = setup();
         working.working = true;
-        for (what, setup) in [("asking", setup()), ("working", working), ("failed", worst)] {
+        let mut previews = setup();
+        previews.rows[0].preview = true;
+        previews.rows[0].installed = Some("0.10.10-preview.1000".into());
+        previews.rows[0].found = Some(Ok(release("0.10.10-preview.1001")));
+        for (what, setup) in [("asking", setup()), ("working", working), ("failed", worst), ("previews", previews)] {
             let laid = layout(&setup.node(), WIDTH - 2.0 * PAD, &Theme::default(), &measure);
             let room = (WIDTH - 2.0 * PAD, HEIGHT - TOP - PAD);
             assert!(laid.width <= room.0 && laid.height <= room.1, "{what}: {} × {}", laid.width, laid.height);
@@ -372,6 +408,22 @@ mod tests {
         (rows[2].chosen, rows[2].touched) = (false, true);
         rows[2].found(Ok(release("0.2.0")));
         assert!(!rows[2].chosen, "the user said no");
+    }
+
+    #[test]
+    fn a_late_answer_does_not_replace_the_preview() {
+        let mut setup = setup();
+        setup.act(&Invocation::new("preview"));
+        assert_eq!(setup.rows.iter().map(|row| row.preview).collect::<Vec<_>>(), [true, false, false]);
+        setup.tx.send(News::Found(0, true, Ok(release("0.2.2-preview.54")))).unwrap();
+        setup.tx.send(News::Found(0, false, Ok(release("0.2.1")))).unwrap();
+        setup.woke();
+        assert_eq!(setup.rows[0].found, Some(Ok(release("0.2.2-preview.54"))));
+        setup.act(&Invocation::new("preview"));
+        assert!(!setup.rows[0].preview && setup.rows[0].found.is_none(), "back to releases, looked for again");
+        setup.working = true;
+        setup.act(&Invocation::new("preview"));
+        assert!(!setup.rows[0].preview, "not while it works");
     }
 
     #[test]

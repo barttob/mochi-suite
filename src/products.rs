@@ -36,6 +36,8 @@ pub struct Product {
     pub repo: &'static str,
     pub setup: &'static str,
     pub proof: Proof,
+    /// Whether its previews can be chosen, with Ctrl+Shift+P.
+    pub previews: bool,
     pub quiet: Quiet,
     /// What follows the program in its start at sign-in, for one that can.
     sign_in: Option<&'static str>,
@@ -56,6 +58,7 @@ pub static PRODUCTS: [Product; 3] = [
             key: "baef6f071479cd8a6b33a9cdc5152a14817d993839106839db109ef96299f347\
                   ba41187689264262d8e9c43398a10b9d1877c18fbbe8524562535a81185f117f",
         },
+        previews: true,
         quiet: Quiet::Window,
         sign_in: Some(""),
     },
@@ -72,6 +75,7 @@ pub static PRODUCTS: [Product; 3] = [
             key: "18b50fcf11ed95e7dfdb5e87911fed53ec974dbc93d90c56946716d8a0b4b100\
                   fe87a5a163986ce77d2df9977f4e192da4f98cd2fd7665d78bb426bfd17c8d81",
         },
+        previews: false,
         quiet: Quiet::Window,
         sign_in: None,
     },
@@ -83,6 +87,7 @@ pub static PRODUCTS: [Product; 3] = [
         repo: "barttob/mochi-tiles",
         setup: "MochiTilesSetup.exe",
         proof: Proof::Sums("SHA256SUMS.txt"),
+        previews: false,
         quiet: Quiet::Console,
         sign_in: Some(" start"),
     },

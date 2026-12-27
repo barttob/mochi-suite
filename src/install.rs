@@ -17,6 +17,8 @@ pub struct Job {
     pub index: usize,
     /// None when it was not found before: it is looked for again.
     pub release: Option<Release>,
+    /// Look for its newest preview instead of its newest release.
+    pub preview: bool,
     pub sign_in: bool,
 }
 
@@ -32,14 +34,16 @@ pub enum Stage {
 /// Does `jobs` in turn, telling `news` each step. One that fails does not keep the others from being installed.
 pub fn run(jobs: Vec<Job>, news: impl Fn(usize, Stage)) {
     for job in jobs {
-        let done = install(&PRODUCTS[job.index], job.release, job.sign_in, |stage| news(job.index, stage));
-        news(job.index, done.map_or_else(Stage::Failed, |()| Stage::Done));
+        let index = job.index;
+        let done = install(job, |stage| news(index, stage));
+        news(index, done.map_or_else(Stage::Failed, |()| Stage::Done));
     }
 }
 
-fn install(product: &Product, release: Option<Release>, sign_in: bool, stage: impl Fn(Stage)) -> Result<(), String> {
+fn install(job: Job, stage: impl Fn(Stage)) -> Result<(), String> {
+    let product = &PRODUCTS[job.index];
     stage(Stage::Downloading);
-    let release = release.map_or_else(|| release::latest(product), Ok)?;
+    let release = job.release.map_or_else(|| release::find(product, job.preview), Ok)?;
     let program = release.download()?;
     stage(Stage::Installing);
     let folder = std::env::temp_dir().join(format!("mochi-suite-{}", std::process::id()));
@@ -53,7 +57,7 @@ fn install(product: &Product, release: Option<Release>, sign_in: bool, stage: im
     if !fs::read(product.exe()?).is_ok_and(|installed| release.is(&installed)) {
         return Err("Its setup ended without installing it".into());
     }
-    product.set_start_at_sign_in(sign_in)
+    product.set_start_at_sign_in(job.sign_in)
 }
 
 /// Runs a setup to its end.
@@ -94,7 +98,8 @@ mod tests {
         // Not `CI`, which some terminals and tools set as well.
         let meant = std::env::var("MOCHI_SUITE_INSTALL_FOR_REAL").is_ok_and(|value| value == "yes");
         assert!(meant, "only for a PC that is thrown away afterwards");
-        let jobs = (0..PRODUCTS.len()).map(|index| Job { index, release: None, sign_in: true }).collect();
+        let job = |index| Job { index, release: None, preview: false, sign_in: true };
+        let jobs = (0..PRODUCTS.len()).map(job).collect();
         let ends = RefCell::new(Vec::new());
         run(jobs, |index, stage| {
             println!("{}: {stage:?}", PRODUCTS[index].name);

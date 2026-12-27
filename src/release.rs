@@ -17,10 +17,29 @@ pub struct Release {
     pub sha256: [u8; 32],
 }
 
-/// Looks for the newest release. Blocks: never call it on the interface thread.
-pub fn latest(product: &Product) -> Result<Release, String> {
+fn get(url: &str) -> Result<Vec<u8>, String> {
+    http::get_bytes(url, LOOK).map_err(|e| format!("GitHub does not answer: {e}"))
+}
+
+/// Looks for the newest preview or the newest release. Blocks: never call it on the interface thread.
+pub fn find(product: &Product, preview: bool) -> Result<Release, String> {
+    if preview { latest_preview(product) } else { latest(product) }
+}
+
+/// Previews are not signed: only the connection to GitHub vouches for the sum its page gives.
+fn latest_preview(product: &Product) -> Result<Release, String> {
     let repo = format!("https://github.com/{}", product.repo);
-    let get = |url: &str| http::get_bytes(url, LOOK).map_err(|e| format!("GitHub does not answer: {e}"));
+    let feed = get(&format!("{repo}/releases.atom"))?;
+    let (tag, version) = newest_preview(&String::from_utf8_lossy(&feed)).ok_or("There is no preview now")?;
+    let page = get(&format!("{repo}/releases/expanded_assets/{tag}"))?;
+    let file = format!("/releases/download/{tag}/{}", product.setup);
+    let sha256 = digest_of(&String::from_utf8_lossy(&page), &file)
+        .ok_or_else(|| format!("GitHub gives no checksum for {} of version {version}", product.setup))?;
+    Ok(Release { version, url: format!("{repo}{file}"), sha256 })
+}
+
+fn latest(product: &Product) -> Result<Release, String> {
+    let repo = format!("https://github.com/{}", product.repo);
     match &product.proof {
         Proof::Signed { manifest, key } => {
             let address = format!("{repo}/releases/latest/download/{manifest}");
@@ -79,6 +98,24 @@ fn newest(feed: &str) -> Option<String> {
     tags.filter_map(|tag| Some((numbers(tag)?, tag))).max().map(|(_, tag)| tag.into())
 }
 
+/// The tag and version of the highest preview in a repository's feed of releases. The tag has only the number of the
+/// run that built it; the version ends the title.
+fn newest_preview(feed: &str) -> Option<(String, String)> {
+    let previews = feed.split("<entry>").skip(1).filter_map(|entry| {
+        let tag = entry.split_once("/releases/tag/")?.1.split('"').next()?;
+        let title = entry.split_once("<title>")?.1.split("</title>").next()?;
+        let version = title.split_whitespace().last()?;
+        Some((order(version).filter(|_| tag.starts_with("preview-"))?, tag, version))
+    });
+    previews.max().map(|(_, tag, version)| (tag.into(), version.into()))
+}
+
+/// The sum GitHub shows beside `file` in a release's list of files.
+fn digest_of(page: &str, file: &str) -> Option<[u8; 32]> {
+    let item = page.split_once(&format!("{file}\""))?.1.split("</li>").next()?;
+    hex(item.split_once("sha256:")?.1.get(..64)?)
+}
+
 /// The sum of `file` in a list as `sha256sum` writes it.
 fn sum_of(list: &str, file: &str) -> Option<[u8; 32]> {
     let mut lines = list.lines().filter_map(|line| line.split_once(char::is_whitespace));
@@ -90,13 +127,18 @@ fn numbers(version: &str) -> Option<Vec<u64>> {
     version.split('.').map(|part| part.parse().ok()).collect()
 }
 
-/// Whether `candidate` is a later version than `current`. A preview comes before the version it leads to.
-pub fn is_newer(candidate: &str, current: &str) -> bool {
-    let read = |version: &str| {
-        let (plain, preview) = version.split_once('-').map_or((version, false), |(plain, _)| (plain, true));
-        numbers(plain).map(|numbers| (numbers, !preview))
+/// What versions are sorted by. A preview, `1.2.3-preview.4`, comes before the version it leads to.
+fn order(version: &str) -> Option<(Vec<u64>, u64)> {
+    let (plain, build) = match version.split_once('-') {
+        Some((plain, suffix)) => (plain, suffix.rsplit('.').next().and_then(|run| run.parse().ok()).unwrap_or(0)),
+        None => (version, u64::MAX),
     };
-    match (read(candidate), read(current)) {
+    Some((numbers(plain)?, build))
+}
+
+/// Whether `candidate` is a later version than `current`.
+pub fn is_newer(candidate: &str, current: &str) -> bool {
+    match (order(candidate), order(current)) {
         (Some(candidate), Some(current)) => candidate > current,
         // What is installed cannot be told: offer the release.
         (candidate, _) => candidate.is_some(),
@@ -162,6 +204,33 @@ mod tests {
     }
 
     #[test]
+    fn the_newest_preview_is_taken_from_the_feed() {
+        let entry = |tag: &str, version: &str| {
+            format!(
+                "<entry>\n<link href=\"{REPO}/releases/tag/{tag}\"/>\n<title>Mochi Shell {version}</title>\n</entry>"
+            )
+        };
+        let feed = [
+            entry("v0.3.0", "0.3.0"),
+            entry("preview-7-1", "0.2.2-preview.9"),
+            entry("preview-8-1", "0.2.2-preview.10"),
+        ];
+        let newest = newest_preview(&format!("<title>Release notes</title>{}", feed.concat()));
+        assert_eq!(newest, Some(("preview-8-1".into(), "0.2.2-preview.10".into())));
+        assert_eq!(newest_preview(&feed[0]), None);
+    }
+
+    #[test]
+    fn a_digest_is_only_taken_from_its_own_file() {
+        let item = |file: &str, sum: &str| format!("<li><a href=\"/r/{file}\">{file}</a><span>{sum}</span></li>");
+        let sum = format!("sha256:{}", "bb".repeat(32));
+        let page = item("Other.exe", &format!("sha256:{}", "aa".repeat(32))) + &item("Setup.exe", &sum);
+        assert_eq!(digest_of(&page, "/r/Setup.exe"), Some([0xbb; 32]));
+        assert_eq!(digest_of(&(item("Setup.exe", "") + &item("Other.exe", &sum)), "/r/Setup.exe"), None);
+        assert_eq!(digest_of(&item("Setup.exe", "sha256:bb"), "/r/Setup.exe"), None);
+    }
+
+    #[test]
     fn sums_are_found_by_name() {
         let (a, b) = ("aa".repeat(32), "bb".repeat(32));
         let list = format!("{a}  Other.exe\r\n{b} *Setup.exe\r\n");
@@ -174,6 +243,8 @@ mod tests {
     fn versions_are_compared_as_numbers() {
         assert!(is_newer("0.10.0", "0.9.0") && is_newer("0.2.0", "0.2.0-preview.4") && is_newer("0.2.0", "?"));
         assert!(!is_newer("0.2.0", "0.2.0") && !is_newer("0.2.0", "0.2.1-preview.51") && !is_newer("0.1.9", "0.2.0"));
+        assert!(is_newer("0.2.1-preview.10", "0.2.1-preview.9") && !is_newer("0.2.1-preview.9", "0.2.1-preview.10"));
+        assert!(is_newer("0.2.1-preview.9", "0.2.0") && !is_newer("0.2.1-preview.9", "0.2.1"));
     }
 
     /// Finds a key, a file name or a way of releasing that changed in one of the three repositories.
@@ -184,6 +255,18 @@ mod tests {
             let release = latest(product).unwrap_or_else(|e| panic!("{}: {e}", product.name));
             let setup = release.download().unwrap_or_else(|e| panic!("{}: {e}", product.name));
             assert!(setup.starts_with(b"MZ"), "{}", product.name);
+            println!("{} {}: {} bytes", product.name, release.version, setup.len());
+        }
+    }
+
+    /// Finds a change in how previews are published or in GitHub's page of a release's files.
+    #[test]
+    #[ignore = "downloads from GitHub"]
+    fn every_program_with_previews_has_one_this_installer_accepts() {
+        for product in PRODUCTS.iter().filter(|product| product.previews) {
+            let release = find(product, true).unwrap_or_else(|e| panic!("{}: {e}", product.name));
+            let setup = release.download().unwrap_or_else(|e| panic!("{}: {e}", product.name));
+            assert!(release.version.contains("-preview.") && setup.starts_with(b"MZ"), "{}", product.name);
             println!("{} {}: {} bytes", product.name, release.version, setup.len());
         }
     }

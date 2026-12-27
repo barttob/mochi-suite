@@ -4,14 +4,15 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use mochi_core::command::Action;
+use mochi_core::command::{Action, Invocation};
 use mochi_core::geometry::Rect;
 use mochi_glaze::{Palette, Rgba, Scheme, Theme};
 use mochi_ui::{DrawOp, Font, HitTarget, Laid, RectF, controls, glyph, layout};
 use mochi_windows::composition::{Compositor, Fill, Layer, Panel};
 use mochi_windows::paint::{Painter, Surface};
 use mochi_windows::window::{
-    self, CAPTION_BUTTON, CAPTION_HEIGHT, CaptionButton, MouseButton, Window, WindowEvent, WindowKind, WindowSpec,
+    self, CAPTION_BUTTON, CAPTION_HEIGHT, CaptionButton, Modifiers, MouseButton, Window, WindowEvent, WindowKind,
+    WindowSpec,
 };
 use mochi_windows::{colours, monitors, system};
 
@@ -34,6 +35,7 @@ const VK_LEFT: u16 = 0x25;
 const VK_UP: u16 = 0x26;
 const VK_RIGHT: u16 = 0x27;
 const VK_DOWN: u16 = 0x28;
+const VK_P: u16 = 0x50;
 
 struct Shown {
     setup: Setup,
@@ -228,7 +230,7 @@ impl Shown {
                     return self.press(up);
                 }
             }
-            WindowEvent::Key { vk, modifiers } => return self.key(vk, modifiers.shift),
+            WindowEvent::Key { vk, modifiers } => return self.key(vk, modifiers),
             WindowEvent::Wake => {
                 self.setup.woke();
                 self.refresh();
@@ -245,11 +247,17 @@ impl Shown {
         true
     }
 
-    fn key(&mut self, vk: u16, shift: bool) -> bool {
+    fn key(&mut self, vk: u16, modifiers: Modifiers) -> bool {
         let step = match vk {
+            // Named nowhere in the window: previews are for those who were told of them.
+            VK_P if modifiers.ctrl && modifiers.shift => {
+                let stays = self.setup.act(&Invocation::new("preview"));
+                self.refresh();
+                return stays;
+            }
             VK_ESCAPE => return self.setup.is_working(),
             VK_RETURN | VK_SPACE => return self.focus.is_none_or(|index| self.press(index)),
-            VK_TAB if shift => -1,
+            VK_TAB if modifiers.shift => -1,
             VK_UP | VK_LEFT => -1,
             VK_TAB | VK_DOWN | VK_RIGHT => 1,
             _ => return true,
