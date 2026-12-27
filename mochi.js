@@ -1,4 +1,4 @@
-// The mochi on their plate, the pictures, and the tiling to try. Without this the page still says everything.
+// The mochi on their plate, the videos, and the tiling to try. Without this the page still says everything.
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -228,57 +228,84 @@ document.fonts.ready.then(() => {
   }).observe(plate);
 });
 
-/* ---- Pictures to choose from ---- */
+/* ---- Videos: they play while they are in sight, unless paused ---- */
 
-function chooser(holder, picture, choices, label, chosen) {
+for (const video of document.querySelectorAll("video")) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "pause";
+  // The browser's own controls are for when this script does not run.
+  video.controls = false;
+  video.after(button);
+  let wanted = !calm.matches;
+  let near = false;
+  const update = () => {
+    if (wanted && near) video.play().catch(() => {});
+    else video.pause();
+    button.setAttribute("aria-label", wanted ? "Pause the video" : "Play the video");
+    button.classList.toggle("paused", !wanted);
+  };
+  button.addEventListener("click", () => {
+    wanted = !wanted;
+    update();
+  });
+  // Another one was chosen.
+  video.addEventListener("emptied", update);
+  new IntersectionObserver(([entry]) => {
+    near = entry.isIntersecting;
+    update();
+  }, { threshold: 0.2 }).observe(video);
+  update();
+}
+
+function chooser(holder, video, choices, label, chosen) {
   const buttons = choices.map((choice) => {
     const button = document.createElement("button");
     button.type = "button";
     button.append(...label(choice));
     button.addEventListener("click", () => {
+      if (button.getAttribute("aria-pressed") === "true") return;
       buttons.forEach((other) => other.setAttribute("aria-pressed", other === button));
-      picture.srcset = `pictures/${choice.file}-small.webp 1100w, pictures/${choice.file}.webp ${choice.size[0]}w`;
-      picture.src = `pictures/${choice.file}.webp`;
-      [picture.width, picture.height] = choice.size;
-      picture.alt = choice.alt;
+      video.poster = `videos/${choice.file}.webp`;
+      video.src = `videos/${choice.file}.mp4`;
+      video.setAttribute("aria-label", choice.shows);
       chosen?.(choice);
     });
     return button;
   });
-  buttons[0].setAttribute("aria-pressed", "true");
-  buttons.slice(1).forEach((button) => button.setAttribute("aria-pressed", "false"));
+  buttons.forEach((button, i) => button.setAttribute("aria-pressed", i === 0));
   holder.append(...buttons);
 }
 
 const PARTS = [
-  { name: "Bar", file: "desktop", size: [2400, 1100], alt: "The Bar along the top of the screen, with weather, the Blob and quick settings open below it",
+  { name: "Bar", file: "bar", shows: "Weather, a to-do list, the Blob and quick settings open from the Bar",
     about: "The Bar sits where the taskbar was, with your apps, tray icons and small widgets called Bits." },
-  { name: "Blob", file: "blob", size: [2039, 1152], alt: "The Blob at rest, and its media, clipboard, calendar, timers and Pocket tabs",
+  { name: "Blob", file: "blob", shows: "The Blob shows a message, a song and a login code, then opens its media and Home tabs",
     about: "The Blob is an island for music, calendar, timers, clipboard and files. It rests as a small pill and peeks when something happens." },
-  { name: "Pop", file: "pop-and-box", size: [2160, 1038], alt: "Pop with search results and a calculation, beside Box with pinned apps",
+  { name: "Pop", file: "pop", shows: "Pop opens, finds files and apps for a word, then works out a sum",
     about: "Pop opens with Alt+Space. It finds apps, files, bookmarks and settings, and works out sums, units and time zones." },
-  { name: "Box", file: "pop-and-box", size: [2160, 1038], alt: "Box with pinned apps, recent files and power buttons, beside Pop",
+  { name: "Box", file: "box", shows: "Box opens with pinned apps, then a folder of them, then all apps",
     about: "Box is the Start menu: pinned apps in groups and folders, recent files and power. Start typing in it and Pop takes over." },
-  { name: "Flip", file: "windows", size: [2056, 666], alt: "Flip's list of open windows, beside Snap's zones",
+  { name: "Flip", file: "flip", shows: "Flip lists the open windows, filters them, then shows them as icons",
     about: "Flip is Alt+Tab, across screens and virtual desktops. Keep Alt held and type to filter." },
-  { name: "Snap", file: "windows", size: [2056, 666], alt: "Snap's zones with one chosen, beside Flip",
+  { name: "Snap", file: "snap", shows: "A window is dragged over zones and fills the one it is dropped in",
     about: "Hold Shift while you drag a window, and Snap offers zones to drop it in. Each screen can have its own." },
-  { name: "Puff", file: "puff", size: [1376, 286], alt: "Small pop-ups for volume, brightness, charging, headphones, Caps Lock and the microphone",
+  { name: "Puff", file: "puff", shows: "Pop-ups for volume, brightness, charging, headphones, Caps Lock and the microphone, one after the other",
     about: "Puff shows volume, brightness, battery and devices, quietly, and never takes a click from you." },
-  { name: "Tune", file: "tune", size: [1566, 1227], alt: "The settings window with colour, material, shape and text",
+  { name: "Tune", file: "tune", shows: "The settings window goes through its look, effects, flavours and shortcuts",
     about: "Tune has every setting, with search and undo. Files and Tiles take their colours from here too." },
 ];
-chooser($("parts"), $("part-picture"), PARTS, (part) => [part.name], (part) => { $("part-about").textContent = part.about; });
+chooser($("parts"), $("part-video"), PARTS, (part) => [part.name], (part) => { $("part-about").textContent = part.about; });
 
 const FILES = [
-  { keys: [], text: "A folder, as a list", file: "files-list", alt: "A folder of pictures as a list" },
-  { keys: ["Ctrl", "Shift", "S"], text: "Two folders side by side", file: "files-two", alt: "Two folders side by side" },
-  { keys: ["F2"], text: "Rename many at once", file: "files-many", alt: "Renaming 18 pictures, with every new name shown before" },
-  { keys: ["Ctrl", "K"], text: "Everything it can do", file: "files-actions", alt: "The list of actions, with a search field" },
-].map((shown) => ({ ...shown, size: [1620, 1050] }));
-chooser($("keys"), $("files-picture"), FILES, ({ keys, text }) => {
+  { keys: ["Space"], text: "Look without opening", file: "files-look", shows: "A photo shown over the list, then the folder as a grid with a preview beside it" },
+  { keys: ["Ctrl", "Shift", "S"], text: "Two folders side by side", file: "files-two", shows: "Two folders side by side, then folders in columns" },
+  { keys: ["F2"], text: "Rename many at once", file: "files-many", shows: "Several pictures are chosen, and every new name is shown before they are renamed" },
+  { keys: ["Ctrl", "K"], text: "Everything it can do", file: "files-actions", shows: "The list of actions opens and is searched" },
+];
+chooser($("keys"), $("files-video"), FILES, ({ keys, text }) => {
   const caps = document.createElement("span");
-  caps.append(...(keys.length ? keys : ["Enter"]).flatMap((key, i) => {
+  caps.append(...keys.flatMap((key, i) => {
     const cap = document.createElement("kbd");
     cap.textContent = key;
     return i ? [" ", cap] : [cap];
