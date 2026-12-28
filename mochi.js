@@ -285,21 +285,21 @@ function chooser(holder, video, choices, label, chosen) {
 
 const PARTS = [
   { name: "Bar", file: "bar", shows: "Weather, a to-do list, the Blob and quick settings open from the Bar",
-    about: "The Bar sits where the taskbar was, with your apps, tray icons and small widgets called Bits." },
+    about: "The Bar sits where the taskbar was, with your apps, tray icons and small widgets called Bits. Use Tiles as well, and its workspaces are there too." },
   { name: "Blob", file: "blob", shows: "The Blob shows a message, a song and a login code, then opens its media and Home tabs",
     about: "The Blob is an island for music, calendar, timers, clipboard and files. It rests as a small pill and peeks when something happens." },
   { name: "Pop", file: "pop", shows: "Pop opens, finds files and apps for a word, then works out a sum",
     about: "Pop opens with Alt+Space. It finds apps, files, bookmarks and settings, and works out sums, units and time zones." },
   { name: "Box", file: "box", shows: "Box opens with pinned apps, then a folder of them, then all apps",
     about: "Box is the Start menu: pinned apps in groups and folders, recent files and power. Start typing in it and Pop takes over." },
-  { name: "Flip", file: "flip", shows: "Flip lists the open windows, filters them, then shows them as icons",
+  { name: "Flip", file: "flip", shows: "Flip lists the open windows, then filters them as a word is typed",
     about: "Flip is Alt+Tab, across screens and virtual desktops. Keep Alt held and type to filter." },
   { name: "Snap", file: "snap", shows: "A window is dragged over zones and fills the one it is dropped in",
-    about: "Hold Shift while you drag a window, and Snap offers zones to drop it in. Each screen can have its own." },
+    about: "Hold Shift while you drag a window, and Snap offers zones to drop it in. Each screen can have its own, and an upright one is divided from top to bottom." },
   { name: "Puff", file: "puff", shows: "Pop-ups for volume, brightness, charging, headphones, Caps Lock and the microphone, one after the other",
     about: "Puff shows volume, brightness, battery and devices, quietly, and never takes a click from you." },
   { name: "Tune", file: "tune", shows: "The settings window goes through its look, effects, flavours and shortcuts",
-    about: "Tune has every setting, with search and undo. Files and Tiles take their colours from here too." },
+    about: "Tune has every setting, with search and undo, and five flavours to begin with. Files and Tiles take their colours from here too." },
 ];
 chooser($("parts"), $("part-video"), PARTS, (part) => [part.name], (part) => { $("part-about").textContent = part.about; });
 
@@ -307,6 +307,7 @@ const FILES = [
   { keys: ["Space"], text: "Look without opening", file: "files-look", shows: "A photo shown over the list, then the folder as a grid with a preview beside it" },
   { keys: ["Ctrl", "Shift", "S"], text: "Two folders side by side", file: "files-two", shows: "Two folders side by side, then folders in columns" },
   { keys: ["F2"], text: "Rename many at once", file: "files-many", shows: "Several pictures are chosen, and every new name is shown before they are renamed" },
+  { keys: ["Ctrl", "F"], text: "Find what you have twice", file: "files-twice", shows: "Files that are there more than once are found, and all but one of each is chosen" },
   { keys: ["Ctrl", "K"], text: "Everything it can do", file: "files-actions", shows: "The list of actions opens and is searched" },
 ];
 chooser($("keys"), $("files-video"), FILES, ({ keys, text }) => {
