@@ -292,7 +292,7 @@ const PARTS = [
     about: "Pop opens with Alt+Space. It finds apps, files, bookmarks and settings, and works out sums, units and time zones." },
   { name: "Box", file: "box", shows: "Box opens with pinned apps, then a folder of them, then all apps",
     about: "Box is the Start menu: pinned apps in groups and folders, recent files and power. Start typing in it and Pop takes over." },
-  { name: "Flip", file: "flip", shows: "Flip lists the open windows, then filters them as a word is typed",
+  { name: "Flip", file: "flip", shows: "Flip lists the open windows, filters them, then shows them as icons",
     about: "Flip is Alt+Tab, across screens and virtual desktops. Keep Alt held and type to filter." },
   { name: "Snap", file: "snap", shows: "A window is dragged over zones and fills the one it is dropped in",
     about: "Hold Shift while you drag a window, and Snap offers zones to drop it in. Each screen can have its own, and an upright one is divided from top to bottom." },
